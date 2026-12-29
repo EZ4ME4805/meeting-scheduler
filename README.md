@@ -4,6 +4,8 @@ A small appointment booking app built with Django REST Framework, SQLite, React,
 
 ## Windows setup
 
+Requirements: Python 3.12 or newer and Node.js 20.19 or newer (or 22.12 or newer). The Vite version in the lock file supports these Node versions.
+
 Run these commands from the project root in PowerShell:
 
 ```powershell
@@ -20,11 +22,11 @@ In a second PowerShell window, from the project root:
 
 ```powershell
 Set-Location frontend
-npm install
-npm run dev
+npm.cmd install
+npm.cmd run dev
 ```
 
-Open the Vite URL printed by `npm run dev`. The API and booking pages will be added in later steps.
+Using `npm.cmd` calls npm's Windows command shim directly, including in PowerShell setups where `npm` is blocked by script execution policy. Open the Vite URL printed by `npm.cmd run dev`.
 
 ## Main decisions
 
@@ -42,5 +44,5 @@ Open the Vite URL printed by `npm run dev`. The API and booking pages will be ad
 
 ## AI and learning resources
 
-- AI tools used: OpenAI Codex, for project implementation and documentation.
+- AI tools used: OpenAI Codex, for project implementation and documentation; Claude, to review the prompt and plan and help with setup.
 - Templates or tutorials used: none.
