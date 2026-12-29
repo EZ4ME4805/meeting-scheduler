@@ -20,7 +20,22 @@ export function HostCreatePage() {
       setError("End time must be after start time.");
       return;
     }
-    setAvailability([...availability, { day_of_week: Number(day), start_time: start, end_time: end }]);
+    const nextRange = { day_of_week: Number(day), start_time: start, end_time: end };
+    const overlaps = availability.some((range) => (
+      range.day_of_week === nextRange.day_of_week
+      && nextRange.start_time < range.end_time
+      && nextRange.end_time > range.start_time
+    ));
+    if (overlaps) {
+      setError(`That range overlaps another ${days[nextRange.day_of_week]} range. Back-to-back ranges are allowed.`);
+      return;
+    }
+    setAvailability([...availability, nextRange]);
+    setError("");
+  }
+
+  function removeRange(index) {
+    setAvailability(availability.filter((_, item) => item !== index));
     setError("");
   }
 
@@ -73,7 +88,7 @@ export function HostCreatePage() {
             <button className="button secondary" onClick={addRange} type="button">Add range</button>
           </div>
           {availability.length === 0 ? <p className="muted">Add at least one range to enable booking.</p> : (
-            <ul className="range-list">{availability.map((range, index) => <li key={`${range.day_of_week}-${range.start_time}-${index}`}><span>{days[range.day_of_week]} · {range.start_time}–{range.end_time}</span><button className="text-button" onClick={() => setAvailability(availability.filter((_, item) => item !== index))} type="button">Remove</button></li>)}</ul>
+            <ul className="range-list">{availability.map((range, index) => <li key={`${range.day_of_week}-${range.start_time}-${index}`}><span>{days[range.day_of_week]} · {range.start_time}–{range.end_time}</span><button className="text-button" onClick={() => removeRange(index)} type="button">Remove</button></li>)}</ul>
           )}
         </fieldset>
         {error && <p className="message error" role="alert">{error}</p>}

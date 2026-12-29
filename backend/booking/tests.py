@@ -4,6 +4,7 @@ from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 from django.contrib.auth.hashers import make_password
+from django.db import IntegrityError
 from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -227,3 +228,19 @@ class BookingApiTests(BookingFixture):
         self.assertNotIn("email", created.data)
         public_host = self.client.get(f"/api/hosts/{created.data['slug']}/")
         self.assertNotIn("email", public_host.data)
+
+    def test_failed_availability_save_rolls_back_host_creation(self):
+        payload = {
+            "name": "Atomic Host",
+            "email": "atomic@example.com",
+            "timezone": "America/New_York",
+            "duration_minutes": 30,
+            "availability": [
+                {"day_of_week": 2, "start_time": "14:00", "end_time": "17:00"}
+            ],
+        }
+        with patch.object(AvailabilityRange, "save", side_effect=IntegrityError("range insert failed")):
+            response = self.client.post("/api/hosts/", payload, format="json")
+
+        self.assertEqual(response.status_code, 409)
+        self.assertFalse(Host.objects.filter(slug="atomic-host").exists())
