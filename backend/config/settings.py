@@ -10,6 +10,7 @@ INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.auth",
     "rest_framework",
+    "booking.apps.BookingConfig",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
