@@ -5,6 +5,7 @@ const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"
 
 export function HostCreatePage() {
   const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [timezone, setTimezone] = useState(browserTimezone);
   const [duration, setDuration] = useState("30");
   const [availability, setAvailability] = useState([]);
@@ -29,7 +30,7 @@ export function HostCreatePage() {
     try {
       const host = await api("/api/hosts/", {
         method: "POST",
-        body: JSON.stringify({ name, timezone, duration_minutes: Number(duration), availability }),
+        body: JSON.stringify({ name, email, timezone, duration_minutes: Number(duration), availability }),
       });
       sessionStorage.setItem(`manage-token:${host.slug}`, host.manage_token);
       setCreated(host);
@@ -61,6 +62,7 @@ export function HostCreatePage() {
       <section className="page-heading"><p className="eyebrow">Host setup</p><h1>Make time for a conversation</h1><p className="muted">Create a booking page and set your weekly schedule.</p></section>
       <form className="panel form-stack" onSubmit={createHost}>
         <label className="field"><span>Your name</span><input required maxLength="120" value={name} onChange={(event) => setName(event.target.value)} /></label>
+        <label className="field"><span>Your email</span><input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
         <label className="field"><span>Your time zone (IANA name)</span><input required value={timezone} onChange={(event) => setTimezone(event.target.value)} /></label>
         <label className="field"><span>Meeting length</span><select value={duration} onChange={(event) => setDuration(event.target.value)}>{[15, 30, 45, 60, 90, 120].map((minutes) => <option key={minutes} value={minutes}>{minutes} minutes</option>)}</select></label>
         <fieldset className="availability-setup"><legend>Weekly availability</legend>

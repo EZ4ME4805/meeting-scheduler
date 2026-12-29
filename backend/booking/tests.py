@@ -13,9 +13,13 @@ from .slot_generation import generate_slots
 
 
 class BookingFixture(TestCase):
-    def make_host(self, *, duration=30, name="Test Host", slug="test-host", tz="America/New_York"):
+    def make_host(
+        self, *, duration=30, name="Test Host", email="host@example.com",
+        slug="test-host", tz="America/New_York",
+    ):
         host = Host(
             name=name,
+            email=email,
             slug=slug,
             timezone=tz,
             duration_minutes=duration,
@@ -204,3 +208,22 @@ class BookingApiTests(BookingFixture):
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["availability"][0]["day_of_week"], 6)
+
+    def test_host_email_is_required_validated_and_private(self):
+        base = {
+            "name": "New Host",
+            "timezone": "America/New_York",
+            "duration_minutes": 30,
+            "availability": [],
+        }
+        missing = self.client.post("/api/hosts/", base, format="json")
+        invalid = self.client.post("/api/hosts/", {**base, "email": "not-email"}, format="json")
+        created = self.client.post(
+            "/api/hosts/", {**base, "email": "new-host@example.com"}, format="json"
+        )
+        self.assertEqual(missing.status_code, 400)
+        self.assertEqual(invalid.status_code, 400)
+        self.assertEqual(created.status_code, 201)
+        self.assertNotIn("email", created.data)
+        public_host = self.client.get(f"/api/hosts/{created.data['slug']}/")
+        self.assertNotIn("email", public_host.data)

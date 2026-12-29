@@ -64,6 +64,7 @@ class HostCollectionView(APIView):
             with transaction.atomic():
                 host = Host(
                     name=data["name"],
+                    email=data["email"],
                     slug=slug,
                     timezone=data["timezone"],
                     duration_minutes=data["duration_minutes"],

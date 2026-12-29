@@ -9,6 +9,7 @@ from .validators import validate_timezone_name
 
 class Host(models.Model):
     name = models.CharField(max_length=120)
+    email = models.EmailField()
     slug = models.SlugField(max_length=80, unique=True)
     timezone = models.CharField(max_length=64, validators=[validate_timezone_name])
     duration_minutes = models.PositiveSmallIntegerField(

@@ -21,6 +21,7 @@ class AvailabilityInputSerializer(serializers.Serializer):
 
 class HostCreateSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=120)
+    email = serializers.EmailField()
     timezone = serializers.CharField(max_length=64)
     duration_minutes = serializers.IntegerField(min_value=1, max_value=240, default=30)
     availability = AvailabilityInputSerializer(many=True, required=False, default=list)
@@ -40,7 +41,7 @@ class HostCreateSerializer(serializers.Serializer):
 class HostUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Host
-        fields = ["name", "timezone", "duration_minutes"]
+        fields = ["name", "email", "timezone", "duration_minutes"]
 
 
 class BookingCreateSerializer(serializers.Serializer):
