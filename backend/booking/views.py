@@ -104,6 +104,21 @@ class HostDetailView(APIView):
 
 
 class AvailabilityView(APIView):
+    def get(self, request, slug):
+        host = _host_or_404(slug)
+        if not _authorized(request, host):
+            return Response({"detail": "A valid manage token is required."}, status=401)
+        return Response({
+            "availability": [
+                {
+                    "day_of_week": rule.day_of_week,
+                    "start_time": rule.start_time.isoformat(),
+                    "end_time": rule.end_time.isoformat(),
+                }
+                for rule in host.availability.all()
+            ]
+        })
+
     def put(self, request, slug):
         host = _host_or_404(slug)
         if not _authorized(request, host):

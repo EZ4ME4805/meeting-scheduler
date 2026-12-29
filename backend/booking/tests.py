@@ -196,3 +196,11 @@ class BookingApiTests(BookingFixture):
         self.assertEqual(self.client.put(url, rows, format="json").status_code, 401)
         self.client.credentials(HTTP_X_MANAGE_TOKEN="secret-token")
         self.assertEqual(self.client.put(url, rows, format="json").status_code, 400)
+
+    def test_availability_read_requires_token(self):
+        url = "/api/hosts/test-host/availability/"
+        self.assertEqual(self.client.get(url).status_code, 401)
+        self.client.credentials(HTTP_X_MANAGE_TOKEN="secret-token")
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["availability"][0]["day_of_week"], 6)
