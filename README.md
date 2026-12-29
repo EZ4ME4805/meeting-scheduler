@@ -1,48 +1,74 @@
 # Availability Booking
 
-A small appointment booking app built with Django REST Framework, SQLite, React, and Vite.
+A host availability and guest booking app built with Django REST Framework, SQLite, React, and Vite.
+
+## Requirements
+
+- Python 3.12 or newer
+- Node.js 20.19 or newer, or 22.12 or newer
+- Git
 
 ## Windows setup
 
-Requirements: Python 3.12 or newer and Node.js 20.19 or newer (or 22.12 or newer). The Vite version in the lock file supports these Node versions.
-
-Run these commands from the project root in PowerShell:
+Replace `<repository-url>` with the repository URL and run the clone commands from the folder where you want the project. Then continue from the clone's root. `py` uses the installed Python selected by the Windows launcher; confirm its version is 3.12 or newer.
 
 ```powershell
+git clone <repository-url> availability-booking
+Set-Location availability-booking
+py --version
 py -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 Set-Location backend
-python manage.py check
-python manage.py migrate
-python manage.py runserver
+..\.venv\Scripts\python.exe manage.py check
+..\.venv\Scripts\python.exe manage.py migrate
+..\.venv\Scripts\python.exe manage.py test
+..\.venv\Scripts\python.exe manage.py runserver
 ```
 
-In a second PowerShell window, from the project root:
+Keep the backend running. Open a second PowerShell window in the clone root and start Vite:
 
 ```powershell
 Set-Location frontend
-npm.cmd install
+node --version
+npm.cmd ci
 npm.cmd run dev
 ```
 
-Using `npm.cmd` calls npm's Windows command shim directly, including in PowerShell setups where `npm` is blocked by script execution policy. Open the Vite URL printed by `npm.cmd run dev`.
+`npm.cmd` runs npm's Windows command shim directly, including when PowerShell blocks the `npm` script. Open the Vite URL shown in the terminal. Vite proxies `/api` requests to Django at `http://127.0.0.1:8000`.
+
+## Pages and API
+
+- `/` creates a host, with a required name, email, time zone, meeting duration, and at least one weekly availability range. The form shows the booking link and the manage token after creation. The token is shown once.
+- `/book/<slug>` is the public guest page. It shows host name and duration, detects the browser time zone, lets the guest change it, groups slots by date in that zone, and displays a confirmation after booking.
+- `/manage/<slug>` is the host dashboard. It edits weekly availability and meeting duration and lists bookings in the named host time zone.
+- `POST /api/hosts/` creates a host. Its JSON includes `name`, `email`, `timezone`, `duration_minutes`, and optional `availability` entries with `day_of_week`, `start_time`, and `end_time`. The response includes a one-time `manage_token` and omits the host email.
+- `GET /api/hosts/<slug>/` returns public host details and omits the host email.
+- `PATCH /api/hosts/<slug>/` updates host details and requires the `X-Manage-Token` request header. Its response also omits the host email.
+- `GET` and `PUT /api/hosts/<slug>/availability/` read or replace weekly rules and require `X-Manage-Token`.
+- `GET /api/hosts/<slug>/slots/?timezone=<IANA-zone>` returns public future slots in UTC. The time zone parameter controls the guest's 14-day date window; it defaults to the host's zone.
+- `POST /api/hosts/<slug>/bookings/?timezone=<IANA-zone>` accepts `start_time_utc`, `guest_name`, and `guest_email`. The start must include a UTC offset and still be a generated available slot. A stale, past, or overlapping slot returns 409.
+- `GET /api/hosts/<slug>/bookings/` lists bookings, including guest emails, and requires `X-Manage-Token`. Public responses never include guest emails.
 
 ## Main decisions
 
-- Booking timestamps will be stored in UTC. The host's time zone is used to generate local availability slots, and the guest's selected time zone is used for display.
-- Slot generation will use an explicit `now` value, generate with a one-day buffer on both sides of the guest's 14-day window, then filter to that window.
-- Slots that do not exist during a daylight-saving transition will be skipped. Repeated local times will use their first occurrence.
-- Booking creation will validate that the requested start is a current available slot and is not in the past. The check and insert will run in one SQLite `IMMEDIATE` transaction, with start and end timestamps checked for overlap.
-- Host management uses a secret token. Public endpoints will not return guest email addresses; booking lists require the host token.
+- Booking start and end timestamps are stored as UTC. Weekly availability is stored as local weekday and time rules in the host's IANA time zone.
+- Slot generation accepts `now` as an argument. It generates host-local dates with a one-day buffer on both sides of the guest's 14-day window, then filters slots to that window and removes past or booked slots.
+- Nonexistent spring-forward local times are detected by a UTC round trip and skipped. Repeated fall-back times use the first occurrence (`fold=0`).
+- Booking requests are checked against the same slot generator used by the public slots endpoint. The check and insert run in one SQLite `IMMEDIATE` transaction. Booking start and end times are checked for interval overlap, and a database uniqueness constraint also rejects duplicate host/start pairs.
+- The manage token is returned only when a host is created and stored as a password hash. Manage endpoints read it from the `X-Manage-Token` header.
+- Vite proxies `/api` during development, so the frontend does not need a CORS package.
 
 ## Known limitations
 
-- This is a local development setup. The development secret key, server, and SQLite database are not configured for production hosting or multiple application servers.
-- A host manage token is a bearer secret; anyone who obtains it can use host-only endpoints.
-- The frontend and API are started separately during development. Production serving and deployment are outside this project setup.
+- The app does not send email notifications. It stores guest email addresses for the host's booking list.
+- Guests cannot cancel or reschedule bookings.
+- A lost manage token cannot be recovered; it is stored as a hash and shown only once.
+- Anyone can create a host. Host creation does not require an account or other authentication.
+- This is a local development setup. Django generates a local secret key at startup unless `DJANGO_SECRET_KEY` is set. The Django development server and SQLite database are not configured for production or multiple application servers.
+- The frontend and backend run as separate development servers. Production serving and deployment are not configured.
 
-## AI and learning resources
+## AI tools and learning resources
 
-- AI tools used: OpenAI Codex, for project implementation and documentation; Claude, to review the prompt and plan and help with setup.
+- OpenAI Codex: implemented the project and updated its documentation.
+- Claude: reviewed the assignment prompt and plan and helped with setup.
 - Templates or tutorials used: none.

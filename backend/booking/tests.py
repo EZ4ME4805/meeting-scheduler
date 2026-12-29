@@ -1,4 +1,5 @@
 """API and slot generation tests for the weekly booking rules."""
+import secrets
 from datetime import date, datetime, time, timedelta, timezone as utc_timezone
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
@@ -16,15 +17,16 @@ from .slot_generation import generate_slots
 class BookingFixture(TestCase):
     def make_host(
         self, *, duration=30, name="Test Host", email="host@example.com",
-        slug="test-host", tz="America/New_York",
+        slug="test-host", tz="America/New_York", manage_token=None,
     ):
+        manage_token = manage_token or secrets.token_urlsafe(32)
         host = Host(
             name=name,
             email=email,
             slug=slug,
             timezone=tz,
             duration_minutes=duration,
-            manage_token_hash=make_password("secret-token"),
+            manage_token_hash=make_password(manage_token),
         )
         host.full_clean()
         host.save()
@@ -118,7 +120,8 @@ class BookingApiTests(BookingFixture):
     def setUp(self):
         super().setUp()
         self.client = APIClient()
-        self.host = self.make_host()
+        self.manage_token = secrets.token_urlsafe(32)
+        self.host = self.make_host(manage_token=self.manage_token)
         self.add_rule(self.host, 6, "09:00", "11:00")
         self.now = datetime(2027, 3, 1, 12, 0, tzinfo=utc_timezone.utc)
 
@@ -187,7 +190,7 @@ class BookingApiTests(BookingFixture):
             created = self.post_booking(start)
         self.assertNotIn("guest_email", created.data)
         self.assertEqual(self.client.get("/api/hosts/test-host/bookings/").status_code, 401)
-        self.client.credentials(HTTP_X_MANAGE_TOKEN="secret-token")
+        self.client.credentials(HTTP_X_MANAGE_TOKEN=self.manage_token)
         listed = self.client.get("/api/hosts/test-host/bookings/")
         self.assertEqual(listed.status_code, 200)
         self.assertEqual(listed.data[0]["guest_email"], "guest@example.com")
@@ -199,13 +202,13 @@ class BookingApiTests(BookingFixture):
             {"day_of_week": 0, "start_time": "09:30", "end_time": "10:30"},
         ]
         self.assertEqual(self.client.put(url, rows, format="json").status_code, 401)
-        self.client.credentials(HTTP_X_MANAGE_TOKEN="secret-token")
+        self.client.credentials(HTTP_X_MANAGE_TOKEN=self.manage_token)
         self.assertEqual(self.client.put(url, rows, format="json").status_code, 400)
 
     def test_availability_read_requires_token(self):
         url = "/api/hosts/test-host/availability/"
         self.assertEqual(self.client.get(url).status_code, 401)
-        self.client.credentials(HTTP_X_MANAGE_TOKEN="secret-token")
+        self.client.credentials(HTTP_X_MANAGE_TOKEN=self.manage_token)
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["availability"][0]["day_of_week"], 6)

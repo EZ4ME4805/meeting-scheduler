@@ -1,8 +1,11 @@
 """Small project settings; application settings will be added with the API."""
+import os
 from pathlib import Path
 
+from django.core.management.utils import get_random_secret_key
+
 BASE_DIR = Path(__file__).resolve().parent.parent
-SECRET_KEY = "development-only-change-before-deployment"
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY") or get_random_secret_key()
 DEBUG = True
 ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
 
