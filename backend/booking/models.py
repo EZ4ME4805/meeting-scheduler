@@ -1,6 +1,6 @@
 """Hosts, their availability windows, and guest bookings."""
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils.timezone import is_aware
 
@@ -28,40 +28,40 @@ class Host(models.Model):
 
 
 class AvailabilityRange(models.Model):
-    """A concrete open interval; timestamps are stored as timezone-aware UTC."""
+    """A weekly local-time window in the host's time zone."""
     host = models.ForeignKey(Host, on_delete=models.CASCADE, related_name="availability")
-    start_time_utc = models.DateTimeField()
-    end_time_utc = models.DateTimeField()
+    day_of_week = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(0), MaxValueValidator(6)]
+    )
+    start_time = models.TimeField()
+    end_time = models.TimeField()
 
     class Meta:
-        ordering = ["start_time_utc"]
-        indexes = [models.Index(fields=["host", "start_time_utc"])]
+        ordering = ["day_of_week", "start_time"]
+        indexes = [models.Index(fields=["host", "day_of_week", "start_time"])]
 
     def clean(self):
         super().clean()
         errors = {}
-        if self.start_time_utc and not is_aware(self.start_time_utc):
-            errors["start_time_utc"] = "A UTC offset is required."
-        if self.end_time_utc and not is_aware(self.end_time_utc):
-            errors["end_time_utc"] = "A UTC offset is required."
-        if self.start_time_utc and self.end_time_utc:
-            if self.end_time_utc <= self.start_time_utc:
-                errors["end_time_utc"] = "End must be after start."
-            elif self.host_id:
+        if self.start_time and self.end_time:
+            if self.end_time <= self.start_time:
+                errors["end_time"] = "End must be after start."
+            elif self.host_id and self.day_of_week is not None:
                 overlaps = AvailabilityRange.objects.filter(
                     host_id=self.host_id,
-                    start_time_utc__lt=self.end_time_utc,
-                    end_time_utc__gt=self.start_time_utc,
+                    day_of_week=self.day_of_week,
+                    start_time__lt=self.end_time,
+                    end_time__gt=self.start_time,
                 )
                 if self.pk:
                     overlaps = overlaps.exclude(pk=self.pk)
                 if overlaps.exists():
-                    errors["start_time_utc"] = "Availability ranges cannot overlap."
+                    errors["start_time"] = "Availability ranges cannot overlap."
         if errors:
             raise ValidationError(errors)
 
     def __str__(self):
-        return f"{self.host}: {self.start_time_utc} – {self.end_time_utc}"
+        return f"{self.host} weekday {self.day_of_week}: {self.start_time} – {self.end_time}"
 
 
 class Booking(models.Model):
