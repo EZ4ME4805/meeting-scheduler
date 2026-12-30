@@ -10,10 +10,10 @@ A host availability and guest booking app built with Django REST Framework, SQLi
 
 ## Windows setup
 
-Replace `<repository-url>` with the repository URL and run the clone commands from the folder where you want the project. Then continue from the clone's root. `py` uses the installed Python selected by the Windows launcher; confirm its version is 3.12 or newer.
+Run the clone commands from the folder where you want the project. Then continue from the clone's root. `py` uses the installed Python selected by the Windows launcher; confirm its version is 3.12 or newer.
 
 ```powershell
-git clone <repository-url> availability-booking
+git clone https://github.com/EZ4ME4805/meeting-scheduler.git availability-booking
 Set-Location availability-booking
 py --version
 py -m venv .venv
@@ -41,7 +41,7 @@ npm.cmd run dev
 The equivalent commands should work with Python 3.12+ and Node 20.19+ (or 22.12+), but this setup has not been tested on macOS or Linux.
 
 ```sh
-git clone <repository-url> availability-booking
+git clone https://github.com/EZ4ME4805/meeting-scheduler.git availability-booking
 cd availability-booking
 python3 --version
 python3 -m venv .venv
