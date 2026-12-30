@@ -21,7 +21,7 @@ function groupByGuestDate(slots, zone) {
   return groups;
 }
 
-function BookingConfirmation({ host, booking, timezone }) {
+function BookingConfirmation({ host, booking, timezone, guestEmail }) {
   return (
     <section className="panel confirmation" aria-live="polite">
       <p className="eyebrow">Booking confirmed</p>
@@ -29,7 +29,7 @@ function BookingConfirmation({ host, booking, timezone }) {
       <p>{formatInZone(booking.start_time_utc, timezone, { dateStyle: "full", timeStyle: "short" })}</p>
       <p className="muted">Shown in {timezone}. Your booking has been recorded.</p>
       <a className="button secondary" href={`/book/${host.slug}`}>Back to available times</a>
-      <GuestMeetings booking={booking} host={host} timezone={timezone} />
+      <GuestMeetings booking={booking} guestEmail={guestEmail} host={host} timezone={timezone} />
     </section>
   );
 }
@@ -86,7 +86,7 @@ export function BookingPage({ slug }) {
   }
 
   if (confirmed && host) {
-    return <main className="shell"><BookingConfirmation host={host} booking={confirmed} timezone={timezone} /></main>;
+    return <main className="shell"><BookingConfirmation host={host} booking={confirmed} guestEmail={guestEmail} timezone={timezone} /></main>;
   }
 
   const zones = [...new Set([timezone, "UTC", ...(Intl.supportedValuesOf?.("timeZone") || fallbackZones)])].sort();
@@ -122,7 +122,7 @@ export function BookingPage({ slug }) {
           </section>
         ))}
       </section>
-      {host && <GuestMeetings host={host} timezone={timezone} />}
+      {host && guestEmail && <GuestMeetings guestEmail={guestEmail} host={host} timezone={timezone} />}
       {selected && (
         <form className="panel booking-form" onSubmit={book}>
           <h2>Reserve {formatInZone(selected.start_time_utc, timezone, { dateStyle: "medium", timeStyle: "short" })}</h2>

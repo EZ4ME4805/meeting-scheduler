@@ -1,20 +1,22 @@
 import { useState } from "react";
 
+function gmailDraftUrl(to, subject, body) {
+  const composeUrl = new URL("https://mail.google.com/mail/");
+  composeUrl.search = new URLSearchParams({ view: "cm", fs: "1", to, su: subject, body }).toString();
+  return composeUrl.toString();
+}
+
 export function BookingShare({ host }) {
   const [guestEmail, setGuestEmail] = useState("");
   const bookingLink = `${window.location.origin}/book/${host.slug}`;
 
   function openGmail(event) {
     event.preventDefault();
-    const composeUrl = new URL("https://mail.google.com/mail/");
-    composeUrl.search = new URLSearchParams({
-      view: "cm",
-      fs: "1",
-      to: guestEmail,
-      su: `Book a meeting with ${host.name}`,
-      body: `Choose a time with ${host.name}:\n${bookingLink}`,
-    }).toString();
-    window.open(composeUrl.toString(), "_blank", "noopener,noreferrer");
+    window.open(gmailDraftUrl(
+      guestEmail,
+      `Book a meeting with ${host.name}`,
+      `Choose a time with ${host.name}:\n${bookingLink}`,
+    ), "_blank", "noopener,noreferrer");
   }
 
   return (
@@ -27,4 +29,18 @@ export function BookingShare({ host }) {
       <button className="button" type="submit">Send with Gmail</button>
     </form>
   );
+}
+
+export function ManageTokenDraft({ host, email, token }) {
+  function openGmail() {
+    const dashboardLink = `${window.location.origin}/manage/${host.slug}`;
+    // Gmail's compose URL includes the manage token in its body parameter.
+    window.open(gmailDraftUrl(
+      email,
+      `Your ${host.name} dashboard access`,
+      `Dashboard: ${dashboardLink}\nManage token: ${token}`,
+    ), "_blank", "noopener,noreferrer");
+  }
+
+  return <button className="button secondary token-draft-button" onClick={openGmail} type="button">Email token to myself</button>;
 }

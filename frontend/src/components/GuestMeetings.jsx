@@ -12,7 +12,7 @@ function readMeetings() {
   }
 }
 
-export function GuestMeetings({ booking, host, timezone }) {
+export function GuestMeetings({ booking, host, timezone, guestEmail, emptyMessage }) {
   const [meetings, setMeetings] = useState(readMeetings);
 
   useEffect(() => {
@@ -23,6 +23,7 @@ export function GuestMeetings({ booking, host, timezone }) {
       startTime: booking.start_time_utc,
       endTime: booking.end_time_utc,
       timezone,
+      guestEmail: guestEmail.trim().toLowerCase(),
     };
     const nextMeetings = [
       ...readMeetings().filter((saved) => !(saved.slug === meeting.slug && saved.startTime === meeting.startTime)),
@@ -37,6 +38,7 @@ export function GuestMeetings({ booking, host, timezone }) {
   }, [booking, host, timezone]);
 
   const upcoming = meetings
+    .filter((meeting) => guestEmail === undefined || meeting.guestEmail === guestEmail.trim().toLowerCase())
     .filter((meeting) => new Date(meeting.startTime).getTime() > Date.now())
     .sort((a, b) => new Date(a.startTime) - new Date(b.startTime));
 
@@ -45,7 +47,7 @@ export function GuestMeetings({ booking, host, timezone }) {
       <p className="eyebrow">Saved in this browser</p>
       <h2 id="my-meetings-title">My meetings</h2>
       {upcoming.length === 0 ? (
-        <p className="muted">No upcoming meetings saved in this browser.</p>
+        <p className="muted">{emptyMessage || "No upcoming meetings saved in this browser."}</p>
       ) : (
         <ul className="booking-list">
           {upcoming.map((meeting) => (

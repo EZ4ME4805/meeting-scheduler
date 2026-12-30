@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, browserTimezone } from "../api.js";
-import { BookingShare } from "../components/BookingShare.jsx";
+import { BookingShare, ManageTokenDraft } from "../components/BookingShare.jsx";
+import { GuestMeetings } from "../components/GuestMeetings.jsx";
 
 const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -15,24 +16,23 @@ export function HostCreatePage() {
   const [end, setEnd] = useState("17:00");
   const [created, setCreated] = useState(null);
   const [error, setError] = useState("");
+  const [dashboardEmail, setDashboardEmail] = useState(null);
 
   function openDashboard() {
+    const enteredEmail = (window.prompt("Enter your email:") || "").trim().toLowerCase();
+    setDashboardEmail(enteredEmail);
+    if (!enteredEmail) return;
     let slug = "";
+    let hostEmail = "";
     try {
       slug = localStorage.getItem("last-host") || "";
+      hostEmail = (localStorage.getItem("last-host-email") || "").trim().toLowerCase();
     } catch {
-      // Ask for the booking link name if browser storage is unavailable.
+      // Guest meetings can still be checked if host details are unavailable.
     }
-    if (!slug) {
-      slug = window.prompt("Enter your booking link name:")?.trim() || "";
-      if (!slug) return;
-      try {
-        localStorage.setItem("last-host", slug);
-      } catch {
-        // The current dashboard can still open without saving the name.
-      }
+    if (slug && hostEmail === enteredEmail) {
+      window.location.assign(`/manage/${encodeURIComponent(slug)}`);
     }
-    window.location.assign(`/manage/${encodeURIComponent(slug)}`);
   }
 
   function addRange() {
@@ -70,6 +70,7 @@ export function HostCreatePage() {
       sessionStorage.setItem(`manage-token:${host.slug}`, host.manage_token);
       try {
         localStorage.setItem("last-host", host.slug);
+        localStorage.setItem("last-host-email", email.trim().toLowerCase());
       } catch {
         // Host creation succeeds even when browser storage is unavailable.
       }
@@ -89,6 +90,7 @@ export function HostCreatePage() {
           <label className="field"><span>Booking link</span><input readOnly value={bookingLink} onFocus={(event) => event.target.select()} /></label>
           <label className="field"><span>Manage token</span><textarea readOnly rows="2" value={created.manage_token} onFocus={(event) => event.target.select()} /></label>
           <p className="message warning">This token is shown only once. Save it somewhere safe before leaving this page.</p>
+          <ManageTokenDraft host={created} email={email} token={created.manage_token} />
           <a className="button" href={`/manage/${created.slug}`}>Manage availability and bookings</a>
           <p><a href={`/book/${created.slug}`}>Open the booking page</a></p>
           <BookingShare host={created} />
@@ -101,6 +103,7 @@ export function HostCreatePage() {
     <main className="shell narrow">
       <header className="topbar"><a className="brand" href="/">Open time</a></header>
       <button className="button secondary dashboard-button" onClick={openDashboard} type="button">Dashboard</button>
+      {dashboardEmail !== null && <GuestMeetings guestEmail={dashboardEmail} emptyMessage="No meetings found." />}
       <section className="page-heading"><p className="eyebrow">Host setup</p><h1>Make time for a conversation</h1><p className="muted">Create a booking page and set your weekly schedule.</p></section>
       <form className="panel form-stack" onSubmit={createHost}>
         <label className="field"><span>Your name</span><input required maxLength="120" value={name} onChange={(event) => setName(event.target.value)} /></label>
