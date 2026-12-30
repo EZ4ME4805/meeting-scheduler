@@ -19,11 +19,7 @@ a { color: var(--green); }
 .shell { width: min(100% - 36px, 960px); margin: 0 auto; padding: 24px 0 72px; }
 .shell.narrow { max-width: 640px; }
 .topbar { display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin-bottom: 48px; }
-.dashboard-lookup { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: end; gap: 10px; padding: 14px; margin: -26px 0 28px; border: 1px solid var(--line); border-radius: 12px; background: white; }
-.dashboard-lookup > div { display: flex; gap: 8px; }
-.dashboard-lookup input { flex: 1; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid #cdd8d0; border-radius: 9px; }
-.dashboard-lookup input:focus { outline: 3px solid #28645a1c; border-color: var(--green); }
-.dashboard-lookup .field { padding: 13px 0; }
+.dashboard-button { margin: -26px 0 28px; }
 .brand { color: var(--ink); font: 800 19px Manrope, sans-serif; text-decoration: none; letter-spacing: -.04em; }
 .page-heading { margin: 0 0 24px; }
 .page-heading h1, .panel h1 { margin: 5px 0 8px; font: 800 clamp(28px, 5vw, 40px)/1.12 Manrope, sans-serif; letter-spacing: -.05em; }
@@ -84,6 +80,9 @@ a { color: var(--green); }
 .guest-meetings { margin-top: 18px; }
 .guest-meetings h2 { margin-bottom: 8px; }
 .guest-meetings .booking-list { margin-bottom: 0; }
+.booking-share { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; }
+.booking-share h2 { grid-column: 1 / -1; margin: 0; }
+.booking-share .button { white-space: nowrap; }
 
 @media (max-width: 720px) {
   .dashboard-grid { grid-template-columns: 1fr; }
@@ -92,6 +91,6 @@ a { color: var(--green); }
   .range-form { grid-template-columns: 1fr 1fr; }
   .range-form .button { grid-column: 1 / -1; }
   .panel { padding: 19px; }
-  .dashboard-lookup { grid-template-columns: 1fr; margin-top: -26px; }
-  .dashboard-lookup .field { padding: 0; }
+  .booking-share { grid-template-columns: 1fr; }
+  .booking-share h2 { grid-column: auto; }
 }

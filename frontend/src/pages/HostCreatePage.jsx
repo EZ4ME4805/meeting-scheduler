@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api, browserTimezone } from "../api.js";
+import { BookingShare } from "../components/BookingShare.jsx";
 
 const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -14,12 +15,24 @@ export function HostCreatePage() {
   const [end, setEnd] = useState("17:00");
   const [created, setCreated] = useState(null);
   const [error, setError] = useState("");
-  const [dashboardSlug, setDashboardSlug] = useState("");
 
-  function openDashboard(event) {
-    event.preventDefault();
-    const slug = dashboardSlug.trim();
-    if (slug) window.location.assign(`/manage/${encodeURIComponent(slug)}`);
+  function openDashboard() {
+    let slug = "";
+    try {
+      slug = localStorage.getItem("last-host") || "";
+    } catch {
+      // Ask for the booking link name if browser storage is unavailable.
+    }
+    if (!slug) {
+      slug = window.prompt("Enter your booking link name:")?.trim() || "";
+      if (!slug) return;
+      try {
+        localStorage.setItem("last-host", slug);
+      } catch {
+        // The current dashboard can still open without saving the name.
+      }
+    }
+    window.location.assign(`/manage/${encodeURIComponent(slug)}`);
   }
 
   function addRange() {
@@ -55,6 +68,11 @@ export function HostCreatePage() {
         body: JSON.stringify({ name, email, timezone, duration_minutes: Number(duration), availability }),
       });
       sessionStorage.setItem(`manage-token:${host.slug}`, host.manage_token);
+      try {
+        localStorage.setItem("last-host", host.slug);
+      } catch {
+        // Host creation succeeds even when browser storage is unavailable.
+      }
       setCreated(host);
     } catch (requestError) {
       setError(requestError.message);
@@ -73,6 +91,7 @@ export function HostCreatePage() {
           <p className="message warning">This token is shown only once. Save it somewhere safe before leaving this page.</p>
           <a className="button" href={`/manage/${created.slug}`}>Manage availability and bookings</a>
           <p><a href={`/book/${created.slug}`}>Open the booking page</a></p>
+          <BookingShare host={created} />
         </section>
       </main>
     );
@@ -81,13 +100,7 @@ export function HostCreatePage() {
   return (
     <main className="shell narrow">
       <header className="topbar"><a className="brand" href="/">Open time</a></header>
-      <form className="dashboard-lookup" onSubmit={openDashboard}>
-        <label className="field" htmlFor="dashboard-slug">Booking link name</label>
-        <div>
-          <input id="dashboard-slug" placeholder="e.g. alex-smith" value={dashboardSlug} onChange={(event) => setDashboardSlug(event.target.value)} />
-          <button className="button secondary" type="submit">Host dashboard</button>
-        </div>
-      </form>
+      <button className="button secondary dashboard-button" onClick={openDashboard} type="button">Dashboard</button>
       <section className="page-heading"><p className="eyebrow">Host setup</p><h1>Make time for a conversation</h1><p className="muted">Create a booking page and set your weekly schedule.</p></section>
       <form className="panel form-stack" onSubmit={createHost}>
         <label className="field"><span>Your name</span><input required maxLength="120" value={name} onChange={(event) => setName(event.target.value)} /></label>

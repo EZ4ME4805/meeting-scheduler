@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { AvailabilityEditor } from "../components/AvailabilityEditor.jsx";
+import { BookingShare } from "../components/BookingShare.jsx";
 import { DurationEditor } from "../components/DurationEditor.jsx";
 import { MeetingsDashboard } from "../components/MeetingsDashboard.jsx";
 import { api } from "../api.js";
@@ -47,6 +48,7 @@ export function ManagePage({ slug }) {
         </form>
       ) : (
         <>
+          <BookingShare host={host} />
           <DurationEditor
             slug={slug}
             token={token}
