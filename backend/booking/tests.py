@@ -95,6 +95,38 @@ class SlotGenerationTests(BookingFixture):
         self.assertTrue(all(slot["start_time_utc"] > now.astimezone(utc_timezone.utc) for slot in slots))
         self.assertTrue(all(slot["start_time_utc"] < (now.astimezone(utc_timezone.utc) + timedelta(days=15)) for slot in slots))
 
+    def test_two_day_buffer_when_host_is_ahead_of_guest(self):
+        guest_zone = ZoneInfo("Pacific/Pago_Pago")
+        now = datetime(2027, 1, 4, 22, 30, tzinfo=guest_zone)
+        guest_today = now.date()
+        host_slot_date = guest_today + timedelta(days=15)
+        host = self.make_host(tz="Pacific/Kiritimati")
+        self.add_rule(host, host_slot_date.weekday(), "00:30", "01:00")
+
+        slots = generate_slots(host, "Pacific/Pago_Pago", now)
+        guest_starts = [slot["start_time_utc"].astimezone(guest_zone) for slot in slots]
+
+        self.assertIn(
+            datetime.combine(guest_today + timedelta(days=13), time(23, 30), guest_zone),
+            guest_starts,
+        )
+
+    def test_two_day_buffer_when_host_is_behind_guest(self):
+        guest_zone = ZoneInfo("Pacific/Kiritimati")
+        now = datetime(2027, 1, 4, 0, 15, tzinfo=guest_zone)
+        guest_today = now.date()
+        host_slot_date = guest_today - timedelta(days=2)
+        host = self.make_host(tz="Pacific/Pago_Pago", duration=15)
+        self.add_rule(host, host_slot_date.weekday(), "23:30", "23:59")
+
+        slots = generate_slots(host, "Pacific/Kiritimati", now)
+        guest_starts = [slot["start_time_utc"].astimezone(guest_zone) for slot in slots]
+
+        self.assertIn(
+            datetime.combine(guest_today, time(0, 30), guest_zone),
+            guest_starts,
+        )
+
     def test_bookings_hide_every_overlapping_slot_after_duration_change(self):
         host = self.make_host(duration=60)
         self.add_rule(host, 6, "09:00", "11:00")

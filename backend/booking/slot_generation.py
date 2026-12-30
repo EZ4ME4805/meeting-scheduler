@@ -34,9 +34,9 @@ def generate_slots(host, guest_timezone, now):
     window_start_utc = window_start_local.astimezone(utc_timezone.utc)
     window_end_utc = window_end_local.astimezone(utc_timezone.utc)
 
-    # The buffer handles host and guest dates being one calendar day apart.
-    first_date = guest_today - timedelta(days=1)
-    last_date = guest_today + timedelta(days=SLOT_WINDOW_DAYS)
+    # A few IANA zones differ by more than 24 hours across the date line.
+    first_date = guest_today - timedelta(days=2)
+    last_date = guest_today + timedelta(days=SLOT_WINDOW_DAYS + 1)
     rules = list(host.availability.all())
     duration = timedelta(minutes=host.duration_minutes)
     now_utc = now.astimezone(utc_timezone.utc)

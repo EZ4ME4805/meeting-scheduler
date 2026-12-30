@@ -36,6 +36,26 @@ npm.cmd run dev
 
 `npm.cmd` runs npm's Windows command shim directly, including when PowerShell blocks the `npm` script. Open the Vite URL shown in the terminal. Vite proxies `/api` requests to Django at `http://127.0.0.1:8000`.
 
+### macOS and Linux (not tested)
+
+The equivalent commands should work with Python 3.12+ and Node 20.19+ (or 22.12+), but this setup has not been tested on macOS or Linux.
+
+```sh
+git clone <repository-url> availability-booking
+cd availability-booking
+python3 --version
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+cd backend
+python manage.py check
+python manage.py migrate
+python manage.py test
+python manage.py runserver
+```
+
+In another terminal, from the clone's `frontend` directory, run `npm ci` and `npm run dev`.
+
 ## Pages and API
 
 - `/` creates a host, with a required name, email, time zone, meeting duration, and at least one weekly availability range. The form shows the booking link and the manage token after creation. The token is shown once.
@@ -52,7 +72,7 @@ npm.cmd run dev
 ## Main decisions
 
 - Booking start and end timestamps are stored as UTC. Weekly availability is stored as local weekday and time rules in the host's IANA time zone.
-- Slot generation accepts `now` as an argument. It generates host-local dates with a one-day buffer on both sides of the guest's 14-day window, then filters slots to that window and removes past or booked slots.
+- Slot generation accepts `now` as an argument. It generates host-local dates with a two-day buffer on both sides of the guest's 14-day window, then filters slots to that window and removes past or booked slots.
 - Nonexistent spring-forward local times are detected by a UTC round trip and skipped. Repeated fall-back times use the first occurrence (`fold=0`).
 - Booking requests are checked against the same slot generator used by the public slots endpoint. The check and insert run in one SQLite `IMMEDIATE` transaction. Booking start and end times are checked for interval overlap, and a database uniqueness constraint also rejects duplicate host/start pairs.
 - The manage token is returned only when a host is created and stored as a password hash. Manage endpoints read it from the `X-Manage-Token` header.
@@ -69,6 +89,6 @@ npm.cmd run dev
 
 ## AI tools and learning resources
 
-- OpenAI Codex: implemented the project and updated its documentation.
-- Claude: reviewed the assignment prompt and plan and helped with setup.
+- OpenAI Codex: planned the project and wrote the code, tests, and most of the README.
+- Claude: reviewed the prompt and plan, found problems, guided setup and testing, explained the design, and helped edit the README.
 - Templates or tutorials used: none.
