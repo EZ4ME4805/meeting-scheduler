@@ -58,9 +58,9 @@ In another terminal, from the clone's `frontend` directory, run `npm ci` and `np
 
 ## Pages and API
 
-- `/` creates a host, with a required name, email, time zone, meeting duration, and at least one weekly availability range. The form shows the booking link and the manage token after creation. The token is shown once.
-- `/book/<slug>` is the public guest page. It shows host name and duration, detects the browser time zone, lets the guest change it, groups slots by date in that zone, and displays a confirmation after booking.
-- `/manage/<slug>` is the host dashboard. It edits weekly availability and meeting duration and lists bookings in the named host time zone.
+- `/` creates a host, with a required name, email, time zone, meeting duration, and at least one weekly availability range. The availability info icon explains that hours repeat weekly and guests can book within 14 days. The home page also opens a host dashboard from a booking link name. The form shows the booking link and the manage token after creation; the token is shown once.
+- `/book/<slug>` is the public guest page. It shows host name and duration, detects the browser time zone, lets the guest change it, groups slots by date in that zone, and displays upcoming "My meetings" saved by this browser.
+- `/manage/<slug>` is the host dashboard. It edits weekly availability and meeting duration and shows upcoming meetings, grouped by date in the named host time zone, with guest details, start/end times, and duration.
 - `POST /api/hosts/` creates a host. Its JSON includes `name`, `email`, `timezone`, `duration_minutes`, and optional `availability` entries with `day_of_week`, `start_time`, and `end_time`. The response includes a one-time `manage_token` and omits the host email.
 - `GET /api/hosts/<slug>/` returns public host details and omits the host email.
 - `PATCH /api/hosts/<slug>/` updates host details and requires the `X-Manage-Token` request header. Its response also omits the host email.
@@ -81,6 +81,7 @@ In another terminal, from the clone's `frontend` directory, run `npm ci` and `np
 ## Known limitations
 
 - The app does not send email notifications. It stores guest email addresses for the host's booking list.
+- Guest "My meetings" uses this browser's local storage. It is not synced across browsers or devices, and there is no email-based booking lookup. Anyone using the same browser profile can see its locally saved meetings.
 - Guests cannot cancel or reschedule bookings.
 - A lost manage token cannot be recovered; it is stored as a hash and shown only once.
 - Anyone can create a host. Host creation does not require an account or other authentication.
@@ -89,6 +90,6 @@ In another terminal, from the clone's `frontend` directory, run `npm ci` and `np
 
 ## AI tools and learning resources
 
-- OpenAI Codex: planned the project and wrote the code, tests, and most of the README.
+- OpenAI Codex: planned the project and wrote the code, tests, and most of the README; added the weekly availability info icon, host dashboard meeting list and home shortcut, and browser-local guest "My meetings".
 - Claude: reviewed the prompt and plan, found problems, guided setup and testing, explained the design, and helped edit the README.
 - Templates or tutorials used: none.

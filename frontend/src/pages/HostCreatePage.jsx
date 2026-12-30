@@ -14,6 +14,13 @@ export function HostCreatePage() {
   const [end, setEnd] = useState("17:00");
   const [created, setCreated] = useState(null);
   const [error, setError] = useState("");
+  const [dashboardSlug, setDashboardSlug] = useState("");
+
+  function openDashboard(event) {
+    event.preventDefault();
+    const slug = dashboardSlug.trim();
+    if (slug) window.location.assign(`/manage/${encodeURIComponent(slug)}`);
+  }
 
   function addRange() {
     if (end <= start) {
@@ -74,13 +81,29 @@ export function HostCreatePage() {
   return (
     <main className="shell narrow">
       <header className="topbar"><a className="brand" href="/">Open time</a></header>
+      <form className="dashboard-lookup" onSubmit={openDashboard}>
+        <label className="field" htmlFor="dashboard-slug">Booking link name</label>
+        <div>
+          <input id="dashboard-slug" placeholder="e.g. alex-smith" value={dashboardSlug} onChange={(event) => setDashboardSlug(event.target.value)} />
+          <button className="button secondary" type="submit">Host dashboard</button>
+        </div>
+      </form>
       <section className="page-heading"><p className="eyebrow">Host setup</p><h1>Make time for a conversation</h1><p className="muted">Create a booking page and set your weekly schedule.</p></section>
       <form className="panel form-stack" onSubmit={createHost}>
         <label className="field"><span>Your name</span><input required maxLength="120" value={name} onChange={(event) => setName(event.target.value)} /></label>
         <label className="field"><span>Your email</span><input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
         <label className="field"><span>Your time zone (IANA name)</span><input required value={timezone} onChange={(event) => setTimezone(event.target.value)} /></label>
         <label className="field"><span>Meeting length</span><select value={duration} onChange={(event) => setDuration(event.target.value)}>{[15, 30, 45, 60, 90, 120].map((minutes) => <option key={minutes} value={minutes}>{minutes} minutes</option>)}</select></label>
-        <fieldset className="availability-setup"><legend>Weekly availability</legend>
+        <fieldset className="availability-setup">
+          <legend className="availability-legend">
+            <span>Weekly availability</span>
+            <details className="availability-info" onMouseLeave={(event) => { event.currentTarget.open = false; }}>
+              <summary aria-describedby="availability-info-text" aria-label="About weekly availability">i</summary>
+              <span className="availability-tooltip" id="availability-info-text" role="tooltip">
+                These hours repeat every week. Guests can book within the next 14 days.
+              </span>
+            </details>
+          </legend>
           <div className="range-form">
             <label className="field"><span>Day</span><select value={day} onChange={(event) => setDay(event.target.value)}>{days.map((label, index) => <option key={label} value={index}>{label}</option>)}</select></label>
             <label className="field"><span>From</span><input type="time" value={start} onChange={(event) => setStart(event.target.value)} /></label>
