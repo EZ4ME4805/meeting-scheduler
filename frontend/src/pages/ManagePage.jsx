@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { AvailabilityEditor } from "../components/AvailabilityEditor.jsx";
+import { BusyTimeEditor } from "../components/BusyTimeEditor.jsx";
 import { BookingShare } from "../components/BookingShare.jsx";
 import { DurationEditor } from "../components/DurationEditor.jsx";
 import { MeetingsDashboard } from "../components/MeetingsDashboard.jsx";
@@ -55,6 +56,7 @@ export function ManagePage({ slug }) {
             value={host.duration_minutes}
             onSaved={(duration_minutes) => setHost({ ...host, duration_minutes })}
           />
+          <BusyTimeEditor slug={slug} token={token} timezone={host.timezone} />
           <div className="dashboard-grid">
             <AvailabilityEditor slug={slug} token={token} />
             <MeetingsDashboard host={host} bookings={bookings} error={error} loading={bookingsLoading} />

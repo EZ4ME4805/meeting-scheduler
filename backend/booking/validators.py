@@ -1,5 +1,5 @@
 """Input validators shared by models and API serializers."""
-from datetime import datetime
+from datetime import datetime, timezone as utc_timezone
 
 from django.core.exceptions import ValidationError
 from django.utils.timezone import is_aware
@@ -33,3 +33,12 @@ def validate_timezone_name(value):
         ZoneInfo(value)
     except (ZoneInfoNotFoundError, ValueError, TypeError) as exc:
         raise ValidationError("Enter a valid IANA time zone.") from exc
+
+
+def host_local_time_to_utc(day, clock, zone):
+    """Convert a host-local wall time, rejecting spring-forward gaps."""
+    local_value = datetime.combine(day, clock)
+    candidate = local_value.replace(tzinfo=zone, fold=0)
+    if candidate.astimezone(utc_timezone.utc).astimezone(zone).replace(tzinfo=None) != local_value:
+        return None
+    return candidate.astimezone(utc_timezone.utc)

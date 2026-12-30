@@ -4,7 +4,8 @@ from zoneinfo import ZoneInfo
 
 from django.utils.timezone import is_aware
 
-from .models import Booking
+from .models import Booking, BusyTime
+from .validators import host_local_time_to_utc
 
 SLOT_WINDOW_DAYS = 14
 
@@ -72,8 +73,18 @@ def generate_slots(host, guest_timezone, now):
             end_time_utc__gt=window_start_utc,
         ).values_list("start_time_utc", "end_time_utc")
     )
+    # Busy times are entered in the host's zone and apply only to their date.
+    blocked = []
+    for busy_time in BusyTime.objects.filter(
+        host=host, date__gte=first_date, date__lte=last_date + timedelta(days=1)
+    ):
+        blocked_start = host_local_time_to_utc(busy_time.date, busy_time.start_time, host_zone)
+        blocked_end = host_local_time_to_utc(busy_time.date, busy_time.end_time, host_zone)
+        if blocked_start is not None and blocked_end is not None:
+            blocked.append((blocked_start, blocked_end))
     return [
         {"start_time_utc": start, "end_time_utc": end}
         for start, end in candidates
         if not any(start < booked_end and end > booked_start for booked_start, booked_end in existing)
+        and not any(start < blocked_end and end > blocked_start for blocked_start, blocked_end in blocked)
     ]

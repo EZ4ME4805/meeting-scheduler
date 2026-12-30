@@ -13,15 +13,17 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from .models import AvailabilityRange, Booking, Host
+from .models import AvailabilityRange, Booking, BusyTime, Host
 from .serializers import (
     AvailabilityInputSerializer,
+    BusyTimeInputSerializer,
     BookingCreateSerializer,
     BookingListSerializer,
     HostCreateSerializer,
     HostUpdateSerializer,
 )
 from .slot_generation import generate_slots
+from .validators import host_local_time_to_utc
 
 MANAGE_TOKEN_HEADER = "HTTP_X_MANAGE_TOKEN"
 
@@ -144,6 +146,65 @@ class AvailabilityView(APIView):
                 rule.full_clean()
                 rule.save()
         return Response({"availability": rows})
+
+
+def _busy_time_data(busy_time):
+    return {
+        "id": busy_time.pk,
+        "date": busy_time.date.isoformat(),
+        "start_time": busy_time.start_time.isoformat(),
+        "end_time": busy_time.end_time.isoformat(),
+    }
+
+
+class BusyTimeListCreateView(APIView):
+    def get(self, request, slug):
+        host = _host_or_404(slug)
+        if not _authorized(request, host):
+            return Response({"detail": "A valid manage token is required."}, status=401)
+        return Response({"busy_times": [_busy_time_data(row) for row in host.busy_times.all()]})
+
+    def post(self, request, slug):
+        host = _host_or_404(slug)
+        if not _authorized(request, host):
+            return Response({"detail": "A valid manage token is required."}, status=401)
+        serializer = BusyTimeInputSerializer(data=request.data, context={"host": host})
+        serializer.is_valid(raise_exception=True)
+        try:
+            with transaction.atomic():
+                busy_time = BusyTime(host=host, **serializer.validated_data)
+                busy_time.full_clean()
+                busy_time.save()
+                zone = ZoneInfo(host.timezone)
+                blocked_start = host_local_time_to_utc(busy_time.date, busy_time.start_time, zone)
+                blocked_end = host_local_time_to_utc(busy_time.date, busy_time.end_time, zone)
+                booking_count = host.bookings.filter(
+                    start_time_utc__lt=blocked_end,
+                    end_time_utc__gt=blocked_start,
+                ).count()
+        except DjangoValidationError as exc:
+            detail = exc.message_dict if hasattr(exc, "message_dict") else exc.messages
+            return Response({"detail": detail}, status=400)
+        warning = (
+            f"This busy time overlaps {booking_count} existing booking(s). They remain booked."
+            if booking_count else ""
+        )
+        return Response(
+            {"busy_time": _busy_time_data(busy_time), "overlapping_bookings": booking_count, "warning": warning},
+            status=201,
+        )
+
+
+class BusyTimeDetailView(APIView):
+    def delete(self, request, slug, busy_id):
+        host = _host_or_404(slug)
+        if not _authorized(request, host):
+            return Response({"detail": "A valid manage token is required."}, status=401)
+        busy_time = host.busy_times.filter(pk=busy_id).first()
+        if busy_time is None:
+            raise Http404
+        busy_time.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class SlotListView(APIView):
