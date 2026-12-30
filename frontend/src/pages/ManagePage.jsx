@@ -1,13 +1,17 @@
 import { useEffect, useState } from "react";
 import { AvailabilityEditor } from "../components/AvailabilityEditor.jsx";
+import { BusyTimeEditor } from "../components/BusyTimeEditor.jsx";
+import { BookingShare } from "../components/BookingShare.jsx";
 import { DurationEditor } from "../components/DurationEditor.jsx";
-import { api, formatInZone } from "../api.js";
+import { MeetingsDashboard } from "../components/MeetingsDashboard.jsx";
+import { api } from "../api.js";
 
 export function ManagePage({ slug }) {
   const [host, setHost] = useState(null);
   const [token, setToken] = useState(() => sessionStorage.getItem(`manage-token:${slug}`) || "");
   const [tokenInput, setTokenInput] = useState("");
   const [bookings, setBookings] = useState([]);
+  const [bookingsLoading, setBookingsLoading] = useState(() => Boolean(sessionStorage.getItem(`manage-token:${slug}`)));
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -16,15 +20,18 @@ export function ManagePage({ slug }) {
 
   useEffect(() => {
     if (!token) return;
+    setBookingsLoading(true);
     api(`/api/hosts/${slug}/bookings/`, { token })
       .then(setBookings)
-      .catch((requestError) => setError(requestError.message));
+      .catch((requestError) => setError(requestError.message))
+      .finally(() => setBookingsLoading(false));
   }, [slug, token]);
 
   function useToken(event) {
     event.preventDefault();
     sessionStorage.setItem(`manage-token:${slug}`, tokenInput);
     setToken(tokenInput);
+    setBookingsLoading(true);
     setError("");
   }
 
@@ -42,29 +49,17 @@ export function ManagePage({ slug }) {
         </form>
       ) : (
         <>
+          <BookingShare host={host} />
           <DurationEditor
             slug={slug}
             token={token}
             value={host.duration_minutes}
             onSaved={(duration_minutes) => setHost({ ...host, duration_minutes })}
           />
+          <BusyTimeEditor slug={slug} token={token} timezone={host.timezone} />
           <div className="dashboard-grid">
             <AvailabilityEditor slug={slug} token={token} />
-            <section className="panel">
-              <p className="eyebrow">Private</p><h2>Bookings</h2>
-              {error && <p className="message error" role="alert">{error}</p>}
-              {bookings.length === 0 ? <p className="muted">No bookings yet.</p> : (
-                <ul className="booking-list">
-                  {bookings.map((booking) => (
-                    <li key={booking.start_time_utc}>
-                      <strong>{formatInZone(booking.start_time_utc, host.timezone, { dateStyle: "medium", timeStyle: "short" })}</strong>
-                      <span>{booking.guest_name}</span>
-                      <a href={`mailto:${booking.guest_email}`}>{booking.guest_email}</a>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
+            <MeetingsDashboard host={host} bookings={bookings} error={error} loading={bookingsLoading} />
           </div>
         </>
       )}

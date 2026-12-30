@@ -19,6 +19,7 @@ a { color: var(--green); }
 .shell { width: min(100% - 36px, 960px); margin: 0 auto; padding: 24px 0 72px; }
 .shell.narrow { max-width: 640px; }
 .topbar { display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin-bottom: 48px; }
+.dashboard-button { margin: -26px 0 28px; }
 .brand { color: var(--ink); font: 800 19px Manrope, sans-serif; text-decoration: none; letter-spacing: -.04em; }
 .page-heading { margin: 0 0 24px; }
 .page-heading h1, .panel h1 { margin: 5px 0 8px; font: 800 clamp(28px, 5vw, 40px)/1.12 Manrope, sans-serif; letter-spacing: -.05em; }
@@ -51,7 +52,15 @@ a { color: var(--green); }
 .created-panel .button { margin-top: 8px; }
 .availability-setup { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 12px; }
 .availability-setup legend { padding: 0 7px; font-weight: 700; }
+.availability-legend { display: inline-flex; align-items: center; gap: 8px; }
+.availability-info { position: relative; display: inline-block; width: 20px; height: 20px; color: var(--green); border: 1px solid #9dbba9; border-radius: 50%; background: #f7fbf7; font-size: 12px; font-weight: 700; }
+.availability-info summary { display: grid; place-items: center; width: 100%; height: 100%; list-style: none; cursor: help; }
+.availability-info summary::-webkit-details-marker { display: none; }
+.availability-info summary:focus-visible { outline: 3px solid #28645a44; outline-offset: 2px; }
+.availability-tooltip { position: absolute; z-index: 5; top: calc(100% + 9px); left: -12px; width: min(280px, calc(100vw - 48px)); padding: 11px 13px; color: white; border-radius: 8px; background: #233a34; box-shadow: 0 8px 24px #182a2440; font-size: 13px; font-weight: 400; line-height: 1.45; text-align: left; opacity: 0; visibility: hidden; }
+.availability-info:hover .availability-tooltip, .availability-info:focus-within .availability-tooltip, .availability-info[open] .availability-tooltip { opacity: 1; visibility: visible; }
 .range-form { display: grid; grid-template-columns: 1.2fr 1fr 1fr auto; align-items: end; gap: 10px; }
+.busy-time-form { display: grid; grid-template-columns: 1.2fr 1fr 1fr auto; align-items: end; gap: 10px; }
 .range-list, .booking-list { padding: 0; margin: 18px 0; list-style: none; }
 .range-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #edf1ed; font-size: 14px; }
 .text-button { color: #8b4545; border: 0; background: transparent; cursor: pointer; }
@@ -61,6 +70,22 @@ a { color: var(--green); }
 .token-form .field { margin: 20px 0; }
 .booking-list li { display: grid; gap: 5px; padding: 14px 0; border-bottom: 1px solid #edf1ed; }
 .booking-list li span, .booking-list li a { font-size: 14px; }
+.meeting-header { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.meeting-header h2 { margin-bottom: 0; }
+.meeting-count { padding: 7px 10px; color: var(--green); border-radius: 20px; background: var(--mint); font-size: 13px; white-space: nowrap; }
+.meeting-empty { padding: 16px; border-radius: 10px; background: #f6f9f6; color: var(--muted); }
+.meeting-day { margin-top: 22px; }
+.meeting-day h3 { margin: 0; padding-bottom: 7px; border-bottom: 1px solid var(--line); font: 700 15px Manrope, sans-serif; }
+.booking-list li.meeting-card { gap: 7px; }
+.meeting-card p { margin: 2px 0 0; font-size: 14px; }
+.guest-meetings { margin-top: 18px; }
+.guest-meetings h2 { margin-bottom: 8px; }
+.guest-meetings .booking-list { margin-bottom: 0; }
+.booking-share { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; }
+.booking-share h2 { grid-column: 1 / -1; margin: 0; }
+.booking-share .field { margin: 0; }
+.booking-share .button { align-self: end; min-height: 44px; margin: 0; white-space: nowrap; }
+.created-panel .token-draft-button { margin: 0 0 12px; }
 
 @media (max-width: 720px) {
   .dashboard-grid { grid-template-columns: 1fr; }
@@ -68,5 +93,9 @@ a { color: var(--green); }
   .duration-panel .muted { grid-column: 1 / -1; }
   .range-form { grid-template-columns: 1fr 1fr; }
   .range-form .button { grid-column: 1 / -1; }
+  .busy-time-form { grid-template-columns: 1fr 1fr; }
+  .busy-time-form .button { grid-column: 1 / -1; }
   .panel { padding: 19px; }
+  .booking-share { grid-template-columns: 1fr; }
+  .booking-share h2 { grid-column: auto; }
 }

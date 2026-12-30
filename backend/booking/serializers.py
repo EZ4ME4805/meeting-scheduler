@@ -1,11 +1,12 @@
 """Small serializers for the public and host-only API endpoints."""
 from datetime import timezone as utc_timezone
+from zoneinfo import ZoneInfo
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from .models import AvailabilityRange, Booking, Host
-from .validators import parse_aware_datetime
+from .validators import host_local_time_to_utc, parse_aware_datetime
 
 
 class AvailabilityInputSerializer(serializers.Serializer):
@@ -16,6 +17,24 @@ class AvailabilityInputSerializer(serializers.Serializer):
     def validate(self, attrs):
         if attrs["end_time"] <= attrs["start_time"]:
             raise serializers.ValidationError({"end_time": "End must be after start."})
+        return attrs
+
+
+class BusyTimeInputSerializer(serializers.Serializer):
+    date = serializers.DateField()
+    start_time = serializers.TimeField()
+    end_time = serializers.TimeField()
+
+    def validate(self, attrs):
+        if attrs["end_time"] <= attrs["start_time"]:
+            raise serializers.ValidationError({"end_time": "End must be after start."})
+        host = self.context["host"]
+        zone = ZoneInfo(host.timezone)
+        if any(
+            host_local_time_to_utc(attrs["date"], attrs[key], zone) is None
+            for key in ("start_time", "end_time")
+        ):
+            raise serializers.ValidationError("That local time does not exist on this date in the host time zone.")
         return attrs
 
 

@@ -10,7 +10,7 @@ from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from .models import AvailabilityRange, Booking, Host
+from .models import AvailabilityRange, Booking, BusyTime, Host
 from .slot_generation import generate_slots
 
 
@@ -244,6 +244,95 @@ class BookingApiTests(BookingFixture):
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["availability"][0]["day_of_week"], 6)
+
+    def test_busy_time_endpoints_require_manage_token(self):
+        url = "/api/hosts/test-host/busy-times/"
+        payload = {"date": "2027-03-07", "start_time": "14:00", "end_time": "15:00"}
+        self.assertEqual(self.client.get(url).status_code, 401)
+        self.assertEqual(self.client.post(url, payload, format="json").status_code, 401)
+        self.client.credentials(HTTP_X_MANAGE_TOKEN=self.manage_token)
+        created = self.client.post(url, payload, format="json")
+        self.assertEqual(created.status_code, 201)
+        self.assertEqual(created.data["busy_time"]["date"], "2027-03-07")
+        listed = self.client.get(url)
+        self.assertEqual(listed.status_code, 200)
+        self.assertEqual(len(listed.data["busy_times"]), 1)
+        self.client.credentials()
+        self.assertEqual(self.client.delete(f"{url}{created.data['busy_time']['id']}/").status_code, 401)
+        self.client.credentials(HTTP_X_MANAGE_TOKEN=self.manage_token)
+        removed = self.client.delete(f"{url}{created.data['busy_time']['id']}/")
+        self.assertEqual(removed.status_code, 204)
+
+    def test_busy_time_hides_only_overlapping_slots_on_its_date(self):
+        BusyTime.objects.create(
+            host=self.host,
+            date=date(2027, 3, 7),
+            start_time=time(9, 0),
+            end_time=time(10, 0),
+        )
+
+        slots = generate_slots(self.host, "America/New_York", self.now)
+        starts = [slot["start_time_utc"].astimezone(ZoneInfo(self.host.timezone)) for slot in slots]
+
+        self.assertNotIn(datetime(2027, 3, 7, 9, 0, tzinfo=ZoneInfo(self.host.timezone)), starts)
+        self.assertNotIn(datetime(2027, 3, 7, 9, 30, tzinfo=ZoneInfo(self.host.timezone)), starts)
+        self.assertIn(datetime(2027, 3, 7, 10, 0, tzinfo=ZoneInfo(self.host.timezone)), starts)
+        self.assertIn(datetime(2027, 3, 14, 9, 0, tzinfo=ZoneInfo(self.host.timezone)), starts)
+
+    def test_booking_in_busy_time_is_rejected(self):
+        BusyTime.objects.create(
+            host=self.host,
+            date=date(2027, 3, 7),
+            start_time=time(9, 0),
+            end_time=time(10, 0),
+        )
+        start = datetime(2027, 3, 7, 9, 0, tzinfo=ZoneInfo(self.host.timezone)).isoformat()
+
+        with patch("booking.views.timezone.now", return_value=self.now):
+            response = self.post_booking(start)
+
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(Booking.objects.count(), 0)
+
+    def test_busy_time_warns_about_bookings_without_cancelling_them(self):
+        start = datetime(2027, 3, 7, 9, 0, tzinfo=ZoneInfo(self.host.timezone)).isoformat()
+        with patch("booking.views.timezone.now", return_value=self.now):
+            booked = self.post_booking(start)
+        self.assertEqual(booked.status_code, 201)
+        self.client.credentials(HTTP_X_MANAGE_TOKEN=self.manage_token)
+
+        response = self.client.post(
+            "/api/hosts/test-host/busy-times/",
+            {"date": "2027-03-07", "start_time": "09:00", "end_time": "10:00"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["overlapping_bookings"], 1)
+        self.assertIn("remain booked", response.data["warning"])
+        self.assertEqual(Booking.objects.count(), 1)
+
+    def test_overlapping_and_nonexistent_busy_times_are_rejected(self):
+        self.client.credentials(HTTP_X_MANAGE_TOKEN=self.manage_token)
+        url = "/api/hosts/test-host/busy-times/"
+        first = self.client.post(
+            url,
+            {"date": "2027-03-07", "start_time": "14:00", "end_time": "15:00"},
+            format="json",
+        )
+        overlap = self.client.post(
+            url,
+            {"date": "2027-03-07", "start_time": "14:30", "end_time": "15:30"},
+            format="json",
+        )
+        nonexistent = self.client.post(
+            url,
+            {"date": "2027-03-14", "start_time": "02:00", "end_time": "03:00"},
+            format="json",
+        )
+        self.assertEqual(first.status_code, 201)
+        self.assertEqual(overlap.status_code, 400)
+        self.assertEqual(nonexistent.status_code, 400)
 
     def test_host_email_is_required_validated_and_private(self):
         base = {
